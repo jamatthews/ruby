@@ -3347,4 +3347,16 @@ class TestSetTraceFunc < Test::Unit::TestCase
       4.times { GC.start } # Now the tracepoints can be GC'd because the ractors can be GC'd
     end;
   end
+
+  def test_tracepoint_call_leaf_builtin
+    obj = Object.new
+    call_class = -> { obj.class }
+    3.times { call_class.() }
+
+    events = []
+    tp = TracePoint.new(:call, :return) { |t| events << t.event if t.method_id == :class }
+    tp.enable { 3.times { call_class.() } }
+
+    assert_equal([:call, :return] * 3, events)
+  end
 end

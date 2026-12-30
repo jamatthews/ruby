@@ -3371,12 +3371,14 @@ vm_callee_setup_arg(rb_execution_context_t *ec, struct rb_calling_info *calling,
             VM_ASSERT(cc == calling->cc);
 
             if (vm_call_iseq_optimizable_p(ci, cc)) {
-                if ((ISEQ_BODY(iseq)->builtin_attrs & BUILTIN_ATTR_SINGLE_NOARG_LEAF) && ruby_vm_c_events_enabled == 0) {
+                if (ISEQ_BODY(iseq)->builtin_attrs & BUILTIN_ATTR_SINGLE_NOARG_LEAF) {
                     VM_ASSERT(ISEQ_BODY(iseq)->builtin_attrs & BUILTIN_ATTR_LEAF);
-                    vm_cc_bf_set(cc, (void *)ISEQ_BODY(iseq)->iseq_encoded[1]);
-                    rbimpl_atomic_ptr_store((volatile void **)&cc->call_,
-                                            (void *)(uintptr_t)vm_call_single_noarg_leaf_builtin,
-                                            RBIMPL_ATOMIC_RELEASE);
+                    if (ruby_vm_c_events_enabled == 0 && ruby_vm_iseq_events_enabled == 0) {
+                        vm_cc_bf_set(cc, (void *)ISEQ_BODY(iseq)->iseq_encoded[1]);
+                        rbimpl_atomic_ptr_store((volatile void **)&cc->call_,
+                                                (void *)(uintptr_t)vm_call_single_noarg_leaf_builtin,
+                                                RBIMPL_ATOMIC_RELEASE);
+                    }
                 }
                 else {
                     CC_SET_FASTPATH(cc, vm_call_iseq_setup_func(ci, param_size, local_size), true);
